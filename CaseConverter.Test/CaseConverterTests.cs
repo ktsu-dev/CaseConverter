@@ -1411,6 +1411,17 @@ public class CaseConverterTests
 		Assert.AreEqual(snake, snake.ToMacroCase().ToSnakeCase());
 	}
 
+	[TestMethod]
+	[DataRow("vector2d", "VECTOR_2D", "VECTOR_2_D")]
+	[DataRow("texture_2d", "TEXTURE_2D", "TEXTURE_2_D")]
+	[DataRow("3d model", "3D_MODEL", "3_D_MODEL")]
+	public void MacroCaseCanSplitASingleLetterAfterDigitsOnTheSecondPass(string input, string first, string second)
+	{
+		string macro = input.ToMacroCase();
+		Assert.AreEqual(first, macro);
+		Assert.AreEqual(second, macro.ToMacroCase());
+	}
+
 	private static readonly Func<string, string>[] Converters =
 	[
 		CaseConverter.ToTitleCase,

@@ -25,6 +25,12 @@ CaseConverter is a lightweight .NET library that provides a set of extension met
 - **ToUppercaseFirstChar**: Converts only the first character to uppercase (Uppercasefirstchar)
 - **ToLowercaseFirstChar**: Converts only the first character to lowercase (lowercaseFirstChar)
 
+### MACRO_CASE round trips
+
+`ToMacroCase()` is not always idempotent for identifiers ending a numeric word with one letter.
+For example, `vector2d` becomes `VECTOR_2D`, then `VECTOR_2_D` if converted again.
+Call the converter on the original identifier when that boundary matters.
+
 ## Installation
 
 ### Package Manager Console
