@@ -2,6 +2,7 @@
 
 Changes since v1.9.4:
 
+- ci: call the shared Update SDKs workflow instead of the inline script (#185) (matt-edmondson)
 - Keep a plural acronym whole before a contraction [patch] (#160) (matt-edmondson)
 - Keep subscript, superscript, circled and fraction numbers, and split them like digits [patch] (#173) (matt-edmondson)
 - Keep an all-caps word with a modifier apostrophe whole [patch] (#178) (matt-edmondson)
