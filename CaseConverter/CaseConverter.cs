@@ -870,6 +870,22 @@ public static partial class CaseConverter
 		IsWordInitialApostrophe(input, index) && (previousStart < 0 || !IsWordCharacter(input, previousStart));
 
 	/// <summary>
+	/// Determines whether a word starts at <paramref name="index"/> with a U+02BC followed by a lowercase
+	/// letter in the BMP, as in <c>"ʼn"</c>, the recommended spelling of the deprecated <c>"ŉ"</c>.
+	/// </summary>
+	/// <param name="input">The string to inspect.</param>
+	/// <param name="previousStart">The index of the preceding code point, or -1 at the start.</param>
+	/// <param name="index">The index of the first code unit of the code point.</param>
+	/// <param name="nextStart">The index of the code point after it.</param>
+	/// <returns><c>true</c> if the apostrophe starts a word and a lowercase letter follows it; otherwise, <c>false</c>.</returns>
+	private static bool StartsWordWithApostropheBeforeLowercase(string input, int previousStart, int index, int nextStart) =>
+		input[index] == 'ʼ'
+		&& nextStart < input.Length
+		&& !char.IsSurrogate(input[nextStart])
+		&& char.IsLower(input[nextStart])
+		&& (previousStart < 0 || !IsWordCharacter(input, previousStart));
+
+	/// <summary>
 	/// Determines whether a run of at least two capitals starts at <paramref name="index"/> and ends its
 	/// word, at the end of the string or before a non-letter.
 	/// </summary>
@@ -1471,11 +1487,18 @@ public static partial class CaseConverter
 	/// <c>"ŉ"</c>, for the word's first letter and lowercases the <c>"N"</c>. The capital after a
 	/// word-initial U+02BC is restored afterwards, so title-casing <c>"ʼN"</c> again leaves it unchanged.
 	/// </para>
+	/// <para>
+	/// <c>"ŉ"</c> is deprecated, and its recommended spelling is U+02BC followed by <c>"n"</c>.
+	/// <see cref="TextInfo.ToTitleCase(string)"/> leaves that <c>"n"</c> lowercase too, so PascalCase and
+	/// camelCase had no capital at the word start and joined <c>"ʼn"</c> to the word before it. A lowercase
+	/// letter after a word-initial U+02BC is title-cased afterwards, so both spellings become <c>"ʼN"</c>.
+	/// </para>
 	/// </remarks>
 	private static string TitleCaseKeepingTypographicApostrophes(string input)
 	{
 		char[] characters = input.ToCharArray();
 		List<int> substitutions = [];
+		List<int> capitalisations = [];
 		int previousStart = -1;
 
 		for (int i = 0; i < input.Length;)
@@ -1496,12 +1519,16 @@ public static partial class CaseConverter
 			{
 				substitutions.Add(nextStart);
 			}
+			else if (StartsWordWithApostropheBeforeLowercase(input, previousStart, i, nextStart))
+			{
+				capitalisations.Add(nextStart);
+			}
 
 			previousStart = i;
 			i = nextStart;
 		}
 
-		if (substitutions.Count == 0)
+		if (substitutions.Count == 0 && capitalisations.Count == 0)
 		{
 			return CultureInfo.InvariantCulture.TextInfo.ToTitleCase(input);
 		}
@@ -1516,6 +1543,11 @@ public static partial class CaseConverter
 				('\u0131', 'I') => 'I',
 				_ => input[index],
 			};
+		}
+
+		foreach (int index in capitalisations)
+		{
+			output[index] = CultureInfo.InvariantCulture.TextInfo.ToTitleCase(input[index].ToString())[0];
 		}
 
 		return new string(output);

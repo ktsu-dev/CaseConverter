@@ -1433,6 +1433,36 @@ public class CaseConverterTests
 		Assert.HasCount(input.ToSnakeCase().Split('_').Length, pascal.ToSnakeCase().Split('_'));
 	}
 
+	// "\u0149" is deprecated; its recommended spelling is U+02BC followed by "n", which TextInfo.ToTitleCase
+	// left lowercase. PascalCase and camelCase then had no capital at the word start, so "\u02BCn" joined
+	// the word before it: "die \u02BCn boek" became "Die\u02BCnBoek" and snake_case "die\u02BCn_boek".
+	[TestMethod]
+	public void TheDecomposedNApostropheShouldConvertLikeThePrecomposedOne()
+	{
+		const string decomposed = "die \u02BCn boek";
+		const string precomposed = "die \u0149 boek";
+		Assert.AreEqual("Die\u02BCNBoek", decomposed.ToPascalCase());
+		Assert.AreEqual(precomposed.ToPascalCase(), decomposed.ToPascalCase());
+		Assert.AreEqual(precomposed.ToCamelCase(), decomposed.ToCamelCase());
+		Assert.AreEqual(precomposed.ToTitleCase(), decomposed.ToTitleCase());
+		Assert.AreEqual("die_\u02BCn_boek", decomposed.ToPascalCase().ToSnakeCase());
+		Assert.AreEqual("die_\u02BCn_boek", decomposed.ToCamelCase().ToSnakeCase());
+		Assert.AreEqual("die_\u02BCn_boek", decomposed.ToSnakeCase());
+	}
+
+	[TestMethod]
+	[DataRow("die \u02BCn boek")]
+	[DataRow("\u02BCn boek")]
+	[DataRow("\u02BCn")]
+	public void TheDecomposedNApostropheShouldConvertToItself(string input)
+	{
+		string title = input.ToTitleCase();
+		string pascal = input.ToPascalCase();
+		Assert.AreEqual(title, title.ToTitleCase());
+		Assert.AreEqual(pascal, pascal.ToPascalCase());
+		Assert.HasCount(input.ToSnakeCase().Split('_').Length, pascal.ToSnakeCase().Split('_'));
+	}
+
 	// U+02BC is also the Ukrainian apostrophe. Inside an all-caps word it is followed by a capital too, but
 	// it does not open a word there: only the "\u02BCN" the converters write after a lowercase letter does.
 	[TestMethod]
