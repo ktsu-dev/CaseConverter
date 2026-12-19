@@ -1315,8 +1315,26 @@ public static partial class CaseConverter
 	/// <c>"Hello, World"</c> and <c>"don't stop"</c> becomes <c>"Don't Stop"</c>. An underscore
 	/// separates words, so <c>"foo_bar"</c> becomes <c>"Foo Bar"</c>.
 	/// </para>
+	/// <para>
+	/// Georgian has no title case, so a lowercase Georgian letter stays lowercase at the start of a word:
+	/// <c>"თბილისი"</c> is left as it is. <see cref="ToPascalCase(string)"/> and
+	/// <see cref="ToCamelCase(string)"/> still write a capital there, since it is the only mark of the
+	/// word boundary.
+	/// </para>
 	/// </remarks>
-	public static string ToTitleCase(this string input)
+	public static string ToTitleCase(this string input) => ToTitleCase(input, keepGeorgianLowercase: true);
+
+	/// <summary>
+	/// Converts <paramref name="input"/> to Title Case, optionally leaving word-initial Georgian letters lowercase.
+	/// </summary>
+	/// <param name="input">The string to convert.</param>
+	/// <param name="keepGeorgianLowercase">
+	/// <c>true</c> to follow Unicode's title case for Georgian, which is the lowercase letter itself;
+	/// <c>false</c> to keep the Mtavruli capital <see cref="TextInfo.ToTitleCase(string)"/> writes, which
+	/// <see cref="ToPascalCase(string)"/> needs to mark the word boundary.
+	/// </param>
+	/// <returns>A new string in Title Case.</returns>
+	private static string ToTitleCase(string input, bool keepGeorgianLowercase)
 	{
 		Ensure.NotNull(input);
 
@@ -1328,10 +1346,42 @@ public static partial class CaseConverter
 		// them first. This is done per word rather than only when the whole string is all caps, because
 		// otherwise the same word converts two different ways depending on its neighbours.
 		output = LowercaseAllCapsWords(output);
-		output = TitleCaseKeepingTypographicApostrophes(output);
+		string titled = TitleCaseKeepingTypographicApostrophes(output);
+		output = keepGeorgianLowercase ? RestoreGeorgianLowercase(output, titled) : titled;
 		output = TitleCaseWordStartsWithNoSimpleTitlecase(output);
 
 		return LowercaseLettersAfterDigits(output);
+	}
+
+	/// <summary>
+	/// Undoes each Mtavruli capital that <see cref="TextInfo.ToTitleCase(string)"/> wrote in place of a
+	/// lowercase Mkhedruli letter.
+	/// </summary>
+	/// <param name="before">The string passed to <see cref="TitleCaseKeepingTypographicApostrophes"/>.</param>
+	/// <param name="titled">What it returned, which has the same length.</param>
+	/// <returns><paramref name="titled"/> with those letters lowercase again.</returns>
+	/// <remarks>
+	/// Since Unicode 11 the Mkhedruli letters U+10D0 to U+10FA and U+10FD to U+10FF have an uppercase
+	/// mapping to Mtavruli (U+1C90 to U+1CBA and U+1CBD to U+1CBF), but their title case is the letter
+	/// itself: Georgian is not written with a capital at the start of a word. <see cref="TextInfo.ToTitleCase(string)"/>
+	/// uses the uppercase mapping. A letter that was already Mtavruli in the input is left as it is.
+	/// </remarks>
+	private static string RestoreGeorgianLowercase(string before, string titled)
+	{
+		char[]? output = null;
+
+		for (int i = 0; i < titled.Length; i++)
+		{
+			char original = before[i];
+			if (original is (>= '\u10D0' and <= '\u10FA') or (>= '\u10FD' and <= '\u10FF')
+				&& titled[i] == (char)(original - 0x10D0 + 0x1C90))
+			{
+				output ??= titled.ToCharArray();
+				output[i] = original;
+			}
+		}
+
+		return output is null ? titled : new string(output);
 	}
 
 	/// <summary>
@@ -1611,7 +1661,7 @@ public static partial class CaseConverter
 		string output = input;
 		output = ReplaceNonAlphaNumericWithSpace(output);
 		output = SplitOnCaseChange(output);
-		output = output.ToTitleCase();
+		output = ToTitleCase(output, keepGeorgianLowercase: false);
 		output = LowercaseOneLetterWordsAfterOneLetterWords(output);
 #if NETSTANDARD2_0
 		output = output.Replace(" ", string.Empty);
