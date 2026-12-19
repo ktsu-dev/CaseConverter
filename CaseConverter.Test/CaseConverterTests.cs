@@ -1411,6 +1411,33 @@ public class CaseConverterTests
 		Assert.AreEqual("hello_\U0001D400\uFB01le", input.ToPascalCase().ToSnakeCase());
 	}
 
+	// Georgian has no title case: Unicode maps each Mkhedruli letter's title case to itself, and keeps
+	// Mtavruli for all-caps text. TextInfo.ToTitleCase uses the uppercase mapping, so every word started
+	// with a Mtavruli capital: "\u10D7\u10D1\u10D8\u10DA\u10D8\u10E1\u10D8" became "\u1C97\u10D1\u10D8\u10DA\u10D8\u10E1\u10D8".
+	[TestMethod]
+	[DataRow("\u10D7\u10D1\u10D8\u10DA\u10D8\u10E1\u10D8", "\u10D7\u10D1\u10D8\u10DA\u10D8\u10E1\u10D8")]
+	[DataRow("\u10D2\u10D0\u10DB\u10D0\u10E0\u10EF\u10DD\u10D1\u10D0 \u10DB\u10E1\u10DD\u10E4\u10DA\u10D8\u10DD", "\u10D2\u10D0\u10DB\u10D0\u10E0\u10EF\u10DD\u10D1\u10D0 \u10DB\u10E1\u10DD\u10E4\u10DA\u10D8\u10DD")]
+	[DataRow("\u10FD\u10D0 \u10FF\u10D0", "\u10FD\u10D0 \u10FF\u10D0")]
+	[DataRow("\u1C97\u1C91\u1C98\u1C9A\u1C98\u1CA1\u1C98", "\u10D7\u10D1\u10D8\u10DA\u10D8\u10E1\u10D8")]
+	[DataRow("hello \u10D7\u10D1\u10D8\u10DA\u10D8\u10E1\u10D8 world", "Hello \u10D7\u10D1\u10D8\u10DA\u10D8\u10E1\u10D8 World")]
+	public void GeorgianShouldKeepItsLowercaseLettersInTitleCase(string input, string expected)
+	{
+		Assert.AreEqual(expected, input.ToTitleCase());
+		Assert.AreEqual(expected, expected.ToTitleCase());
+	}
+
+	// PascalCase and camelCase still write a Mtavruli capital at each Georgian word start. It is the only
+	// mark of the boundary, so without it "\u10E5\u10D0\u10E0\u10D7\u10E3\u10DA\u10D8 \u10D4\u10DC\u10D0" could not convert back to two words.
+	[TestMethod]
+	public void GeorgianShouldKeepAMtavruliWordStartInPascalAndCamelCase()
+	{
+		const string input = "\u10E5\u10D0\u10E0\u10D7\u10E3\u10DA\u10D8 \u10D4\u10DC\u10D0";
+		Assert.AreEqual("\u1CA5\u10D0\u10E0\u10D7\u10E3\u10DA\u10D8\u1C94\u10DC\u10D0", input.ToPascalCase());
+		Assert.AreEqual("\u10E5\u10D0\u10E0\u10D7\u10E3\u10DA\u10D8\u1C94\u10DC\u10D0", input.ToCamelCase());
+		Assert.AreEqual("\u10E5\u10D0\u10E0\u10D7\u10E3\u10DA\u10D8_\u10D4\u10DC\u10D0", input.ToPascalCase().ToSnakeCase());
+		Assert.AreEqual("\u10E5\u10D0\u10E0\u10D7\u10E3\u10DA\u10D8_\u10D4\u10DC\u10D0", input.ToCamelCase().ToSnakeCase());
+	}
+
 	[TestMethod]
 	public void AWordStartingWithNApostropheShouldBeTitleCased()
 	{
