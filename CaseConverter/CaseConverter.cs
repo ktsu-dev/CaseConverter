@@ -870,6 +870,22 @@ public static partial class CaseConverter
 		IsWordInitialApostrophe(input, index) && (previousStart < 0 || !IsWordCharacter(input, previousStart));
 
 	/// <summary>
+	/// Determines whether a word starts at <paramref name="index"/> with a U+02BC followed by a lowercase
+	/// letter in the BMP, as in <c>"ʼn"</c>, the recommended spelling of the deprecated <c>"ŉ"</c>.
+	/// </summary>
+	/// <param name="input">The string to inspect.</param>
+	/// <param name="previousStart">The index of the preceding code point, or -1 at the start.</param>
+	/// <param name="index">The index of the first code unit of the code point.</param>
+	/// <param name="nextStart">The index of the code point after it.</param>
+	/// <returns><c>true</c> if the apostrophe starts a word and a lowercase letter follows it; otherwise, <c>false</c>.</returns>
+	private static bool StartsWordWithApostropheBeforeLowercase(string input, int previousStart, int index, int nextStart) =>
+		input[index] == 'ʼ'
+		&& nextStart < input.Length
+		&& !char.IsSurrogate(input[nextStart])
+		&& char.IsLower(input[nextStart])
+		&& (previousStart < 0 || !IsWordCharacter(input, previousStart));
+
+	/// <summary>
 	/// Determines whether a run of at least two capitals starts at <paramref name="index"/> and ends its
 	/// word, at the end of the string or before a non-letter.
 	/// </summary>
@@ -1471,11 +1487,18 @@ public static partial class CaseConverter
 	/// <c>"ŉ"</c>, for the word's first letter and lowercases the <c>"N"</c>. The capital after a
 	/// word-initial U+02BC is restored afterwards, so title-casing <c>"ʼN"</c> again leaves it unchanged.
 	/// </para>
+	/// <para>
+	/// <c>"ŉ"</c> is deprecated, and its recommended spelling is U+02BC followed by <c>"n"</c>.
+	/// <see cref="TextInfo.ToTitleCase(string)"/> leaves that <c>"n"</c> lowercase too, so PascalCase and
+	/// camelCase had no capital at the word start and joined <c>"ʼn"</c> to the word before it. A lowercase
+	/// letter after a word-initial U+02BC is title-cased afterwards, so both spellings become <c>"ʼN"</c>.
+	/// </para>
 	/// </remarks>
 	private static string TitleCaseKeepingTypographicApostrophes(string input)
 	{
 		char[] characters = input.ToCharArray();
 		List<int> substitutions = [];
+		List<int> capitalisations = [];
 		int previousStart = -1;
 
 		for (int i = 0; i < input.Length;)
@@ -1496,18 +1519,36 @@ public static partial class CaseConverter
 			{
 				substitutions.Add(nextStart);
 			}
+			else if (StartsWordWithApostropheBeforeLowercase(input, previousStart, i, nextStart))
+			{
+				capitalisations.Add(nextStart);
+			}
 
 			previousStart = i;
 			i = nextStart;
 		}
 
-		if (substitutions.Count == 0)
+		if (substitutions.Count == 0 && capitalisations.Count == 0)
 		{
 			return CultureInfo.InvariantCulture.TextInfo.ToTitleCase(input);
 		}
 
 		char[] output = CultureInfo.InvariantCulture.TextInfo.ToTitleCase(new string(characters)).ToCharArray();
+		RestoreSubstitutions(input, output, substitutions);
+		CapitaliseAfterApostrophes(input, output, capitalisations);
 
+		return new string(output);
+	}
+
+	/// <summary>
+	/// Puts back each character <see cref="TitleCaseKeepingTypographicApostrophes"/> swapped before calling
+	/// <see cref="TextInfo.ToTitleCase(string)"/>, case-mapping <c>"İ"</c> and <c>"ı"</c> by whether they start a word.
+	/// </summary>
+	/// <param name="input">The string before the swaps.</param>
+	/// <param name="output">The title-cased characters, changed in place.</param>
+	/// <param name="substitutions">The indices that were swapped.</param>
+	private static void RestoreSubstitutions(string input, char[] output, List<int> substitutions)
+	{
 		foreach (int index in substitutions)
 		{
 			output[index] = (input[index], output[index]) switch
@@ -1517,8 +1558,20 @@ public static partial class CaseConverter
 				_ => input[index],
 			};
 		}
+	}
 
-		return new string(output);
+	/// <summary>
+	/// Title-cases each lowercase letter that follows a word-initial U+02BC, as in <c>"ʼn"</c>.
+	/// </summary>
+	/// <param name="input">The string before title-casing.</param>
+	/// <param name="output">The title-cased characters, changed in place.</param>
+	/// <param name="capitalisations">The indices of those letters.</param>
+	private static void CapitaliseAfterApostrophes(string input, char[] output, List<int> capitalisations)
+	{
+		foreach (int index in capitalisations)
+		{
+			output[index] = CultureInfo.InvariantCulture.TextInfo.ToTitleCase(input[index].ToString())[0];
+		}
 	}
 
 	/// <summary>
