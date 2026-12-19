@@ -1847,6 +1847,11 @@ public static partial class CaseConverter
 	/// </summary>
 	/// <param name="input">The string to convert.</param>
 	/// <returns>A new string in MACRO_CASE.</returns>
+	/// <remarks>
+	/// This conversion is not always idempotent: a single capital after a digit can become a
+	/// separate word on a second pass. For example, <c>vector2d</c> becomes <c>VECTOR_2D</c>,
+	/// which converts to <c>VECTOR_2_D</c>.
+	/// </remarks>
 	public static string ToMacroCase(this string input)
 	{
 		Ensure.NotNull(input);
