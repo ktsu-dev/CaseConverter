@@ -1534,7 +1534,21 @@ public static partial class CaseConverter
 		}
 
 		char[] output = CultureInfo.InvariantCulture.TextInfo.ToTitleCase(new string(characters)).ToCharArray();
+		RestoreSubstitutions(input, output, substitutions);
+		CapitaliseAfterApostrophes(input, output, capitalisations);
 
+		return new string(output);
+	}
+
+	/// <summary>
+	/// Puts back each character <see cref="TitleCaseKeepingTypographicApostrophes"/> swapped before calling
+	/// <see cref="TextInfo.ToTitleCase(string)"/>, case-mapping <c>"İ"</c> and <c>"ı"</c> by whether they start a word.
+	/// </summary>
+	/// <param name="input">The string before the swaps.</param>
+	/// <param name="output">The title-cased characters, changed in place.</param>
+	/// <param name="substitutions">The indices that were swapped.</param>
+	private static void RestoreSubstitutions(string input, char[] output, List<int> substitutions)
+	{
 		foreach (int index in substitutions)
 		{
 			output[index] = (input[index], output[index]) switch
@@ -1544,13 +1558,20 @@ public static partial class CaseConverter
 				_ => input[index],
 			};
 		}
+	}
 
+	/// <summary>
+	/// Title-cases each lowercase letter that follows a word-initial U+02BC, as in <c>"ʼn"</c>.
+	/// </summary>
+	/// <param name="input">The string before title-casing.</param>
+	/// <param name="output">The title-cased characters, changed in place.</param>
+	/// <param name="capitalisations">The indices of those letters.</param>
+	private static void CapitaliseAfterApostrophes(string input, char[] output, List<int> capitalisations)
+	{
 		foreach (int index in capitalisations)
 		{
 			output[index] = CultureInfo.InvariantCulture.TextInfo.ToTitleCase(input[index].ToString())[0];
 		}
-
-		return new string(output);
 	}
 
 	/// <summary>
