@@ -1411,28 +1411,6 @@ public class CaseConverterTests
 		Assert.AreEqual("hello_\U0001D400\uFB01le", input.ToPascalCase().ToSnakeCase());
 	}
 
-	[TestMethod]
-	public void AWordStartingWithNApostropheShouldBeTitleCased()
-	{
-		Assert.AreEqual("Die \u02BCN Boek", "die \u0149 boek".ToTitleCase());
-		Assert.AreEqual("die_\u02BCn_boek", "die \u0149 boek".ToPascalCase().ToSnakeCase());
-	}
-
-	// The "\u02BC" in "\u02BCN" is a modifier letter, which the splitter took for a caseless letter: it broke
-	// between "\u02BC" and "N", and joined "\u02BC" to the word before it.
-	[TestMethod]
-	[DataRow("die \u0149 boek")]
-	[DataRow("\u0149 boek")]
-	[DataRow("\u0149id")]
-	public void AWordStartingWithNApostropheShouldConvertToItself(string input)
-	{
-		string title = input.ToTitleCase();
-		string pascal = input.ToPascalCase();
-		Assert.AreEqual(title, title.ToTitleCase());
-		Assert.AreEqual(pascal, pascal.ToPascalCase());
-		Assert.HasCount(input.ToSnakeCase().Split('_').Length, pascal.ToSnakeCase().Split('_'));
-	}
-
 	// Georgian has no title case: Unicode maps each Mkhedruli letter's title case to itself, and keeps
 	// Mtavruli for all-caps text. TextInfo.ToTitleCase uses the uppercase mapping, so every word started
 	// with a Mtavruli capital: "\u10D7\u10D1\u10D8\u10DA\u10D8\u10E1\u10D8" became "\u1C97\u10D1\u10D8\u10DA\u10D8\u10E1\u10D8".
@@ -1458,6 +1436,28 @@ public class CaseConverterTests
 		Assert.AreEqual("\u10E5\u10D0\u10E0\u10D7\u10E3\u10DA\u10D8\u1C94\u10DC\u10D0", input.ToCamelCase());
 		Assert.AreEqual("\u10E5\u10D0\u10E0\u10D7\u10E3\u10DA\u10D8_\u10D4\u10DC\u10D0", input.ToPascalCase().ToSnakeCase());
 		Assert.AreEqual("\u10E5\u10D0\u10E0\u10D7\u10E3\u10DA\u10D8_\u10D4\u10DC\u10D0", input.ToCamelCase().ToSnakeCase());
+	}
+
+	[TestMethod]
+	public void AWordStartingWithNApostropheShouldBeTitleCased()
+	{
+		Assert.AreEqual("Die \u02BCN Boek", "die \u0149 boek".ToTitleCase());
+		Assert.AreEqual("die_\u02BCn_boek", "die \u0149 boek".ToPascalCase().ToSnakeCase());
+	}
+
+	// The "\u02BC" in "\u02BCN" is a modifier letter, which the splitter took for a caseless letter: it broke
+	// between "\u02BC" and "N", and joined "\u02BC" to the word before it.
+	[TestMethod]
+	[DataRow("die \u0149 boek")]
+	[DataRow("\u0149 boek")]
+	[DataRow("\u0149id")]
+	public void AWordStartingWithNApostropheShouldConvertToItself(string input)
+	{
+		string title = input.ToTitleCase();
+		string pascal = input.ToPascalCase();
+		Assert.AreEqual(title, title.ToTitleCase());
+		Assert.AreEqual(pascal, pascal.ToPascalCase());
+		Assert.HasCount(input.ToSnakeCase().Split('_').Length, pascal.ToSnakeCase().Split('_'));
 	}
 
 	// U+02BC is also the Ukrainian apostrophe. Inside an all-caps word it is followed by a capital too, but
