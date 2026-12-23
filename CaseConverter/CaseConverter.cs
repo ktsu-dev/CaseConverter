@@ -1950,6 +1950,21 @@ public static partial class CaseConverter
 	/// </summary>
 	/// <param name="input">The string to convert.</param>
 	/// <returns>A new string in MACRO_CASE.</returns>
+	/// <remarks>
+	/// <para>
+	/// MACRO_CASE output is not always stable when it is converted again. A single capital straight after a
+	/// digit starts a new word, as in <c>"4K price"</c> becoming <c>"4_K_PRICE"</c>, but MACRO_CASE writes the
+	/// one letter after a digit as a capital too. So <c>"vector2d"</c> becomes <c>"VECTOR_2D"</c>, and
+	/// converting that again splits the <c>"D"</c> off: <c>"VECTOR_2_D"</c>, or <c>"vector_2_d"</c> in
+	/// snake_case. <c>"texture_2d"</c> and <c>"3d model"</c> behave the same way, as does PascalCase input
+	/// such as <c>"Texture2D"</c>.
+	/// </para>
+	/// <para>
+	/// Two or more letters after a digit stay in the digit's word, so <c>"2fa code"</c> and <c>"win32api"</c>
+	/// round-trip. Convert from the original text rather than from MACRO_CASE output when a single letter
+	/// follows a digit.
+	/// </para>
+	/// </remarks>
 	public static string ToMacroCase(this string input)
 	{
 		Ensure.NotNull(input);
