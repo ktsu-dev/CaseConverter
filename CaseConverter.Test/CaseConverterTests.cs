@@ -1313,6 +1313,25 @@ public class CaseConverterTests
 		Assert.AreEqual(input.ToPascalCase(), macro.ToPascalCase());
 	}
 
+	// A single capital after a digit starts a word ("4K price" -> "4_k_price"), so the one letter MACRO_CASE
+	// uppercases after a digit splits off when its output is converted again. The README and ToMacroCase
+	// document this rather than change the split (#124); this pins the documented behaviour.
+	[TestMethod]
+	[DataRow("vector2d", "VECTOR_2D", "VECTOR_2_D", "vector_2d", "vector_2_d")]
+	[DataRow("texture_2d", "TEXTURE_2D", "TEXTURE_2_D", "texture_2d", "texture_2_d")]
+	[DataRow("3d model", "3D_MODEL", "3_D_MODEL", "3d_model", "3_d_model")]
+	public void MacroCaseOutputWithOneLetterAfterADigitSplitsThatLetterOffWhenConvertedAgain(string input, string macro, string macroAgain, string snake, string snakeOfMacro)
+	{
+		Assert.AreEqual(macro, input.ToMacroCase());
+		Assert.AreEqual(macroAgain, macro.ToMacroCase());
+		Assert.AreEqual(snake, input.ToSnakeCase());
+		Assert.AreEqual(snakeOfMacro, macro.ToSnakeCase());
+	}
+
+	[TestMethod]
+	public void PascalCaseWithOneCapitalAfterADigitSplitsThatCapitalOff() =>
+		Assert.AreEqual("texture_2_d", "Texture2D".ToSnakeCase());
+
 	[TestMethod]
 	public void ACapitalisedWordAfterADigitShouldStillStartANewWord()
 	{

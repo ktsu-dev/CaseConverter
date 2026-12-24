@@ -108,6 +108,22 @@ string capitalized = sentence.ToUppercaseFirstChar(); // "Lorem ipsum dolor sit 
 | `ToUppercaseFirstChar()` | None | `string` | Capitalizes only the first character |
 | `ToLowercaseFirstChar()` | None | `string` | Makes only the first character lowercase |
 
+### Known Limitation: One Letter After a Digit
+
+A single capital straight after a digit starts a new word (`"4K price"` becomes `"4_k_price"`). MACRO_CASE
+also writes the one letter after a digit as a capital, so converting MACRO_CASE output again splits that
+letter off:
+
+| Input | `ToMacroCase()` | `ToMacroCase()` again | `ToSnakeCase()` of the MACRO_CASE |
+|-------|-----------------|-----------------------|-----------------------------------|
+| `vector2d` | `VECTOR_2D` | `VECTOR_2_D` | `vector_2_d` |
+| `texture_2d` | `TEXTURE_2D` | `TEXTURE_2_D` | `texture_2_d` |
+| `3d model` | `3D_MODEL` | `3_D_MODEL` | `3_d_model` |
+
+PascalCase input splits the same way: `"Texture2D".ToSnakeCase()` is `"texture_2_d"`. Two or more letters
+after a digit stay in the digit's word, so `"2fa code"` and `"win32api"` round-trip. Convert from the
+original text, not from MACRO_CASE output, when a single letter follows a digit.
+
 ## Contributing
 
 Contributions are welcome! Here's how you can help:
