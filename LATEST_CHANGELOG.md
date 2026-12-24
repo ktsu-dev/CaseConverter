@@ -2,6 +2,7 @@
 
 Changes since v1.9.4:
 
+- Document that one letter after a digit splits off when MACRO_CASE is converted again [patch] (Claude)
 - Split the restore loops out of TitleCaseKeepingTypographicApostrophes (Claude)
 - Move the Georgian tests away from the U+02BC tests (Claude)
 - Leave Georgian words lowercase in Title Case [patch] (Claude)
